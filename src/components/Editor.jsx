@@ -210,7 +210,7 @@ export default function Editor({ item, getHeavy, settings, onSettingsChange, bgI
           src={item.url}
           alt={ready ? '' : `Original photo: ${item.name}`}
           draggable="false"
-          style={{ opacity: !ready ? 1 : refine ? (ghost ? 0.3 : 0) : 1 }}
+          style={!ready ? undefined : refine ? { opacity: ghost ? 0.3 : 0 } : { clipPath: `inset(0 ${100 - split}% 0 0)` }}
         />
         {ready && (
           <canvas
