@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 36" role="img" aria-label="Clearcut">
+  <!-- Clearcut logo: mark + wordmark. The wordmark recolours itself for dark backgrounds. -->
+  <style>
+    .ink { fill: #24121b; }
+    .rose { fill: #be185d; }
+    @media (prefers-color-scheme: dark) { .ink { fill: #f7e8ef; } .rose { fill: #f472b6; } }
+  </style>
+  <defs>
+    <linearGradient id="cl-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ec4899"/><stop offset="1" stop-color="#831843"/></linearGradient>
+    <pattern id="cl-check" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#ffffff"/><rect width="4.5" height="4.5" fill="#f6c6da"/><rect x="4.5" y="4.5" width="4.5" height="4.5" fill="#f6c6da"/></pattern>
+    <clipPath id="cl-tile"><rect width="36" height="36" rx="8"/></clipPath>
+  </defs>
+  <g clip-path="url(#cl-tile)">
+    <rect width="36" height="36" fill="url(#cl-bg)"/>
+    <path d="M36 0V36H0Z" fill="url(#cl-check)"/>
+    <path d="M36 0L0 36" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="2.2 1.7"/>
+  </g>
+  <g fill="#3b0a20" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M9.6 29.3c0-5.3 3.8-8.4 8.4-8.4s8.4 3.1 8.4 8.4z"/>
+    <circle cx="18" cy="14.3" r="4.8"/>
+  </g>
+  <text x="45" y="25.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4"><tspan class="ink">Clear</tspan><tspan class="rose">cut</tspan></text>
+</svg>

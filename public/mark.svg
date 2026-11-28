@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Clearcut">
+  <!-- Clearcut mark: a figure on a rose tile; the lower-right half of the background is "removed" (transparency checkerboard). -->
+  <defs>
+    <linearGradient id="cc-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ec4899"/><stop offset="1" stop-color="#831843"/></linearGradient>
+    <pattern id="cc-check" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#ffffff"/><rect width="8" height="8" fill="#f6c6da"/><rect x="8" y="8" width="8" height="8" fill="#f6c6da"/></pattern>
+    <clipPath id="cc-tile"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#cc-tile)">
+    <rect width="64" height="64" fill="url(#cc-bg)"/>
+    <path d="M64 0V64H0Z" fill="url(#cc-check)"/>
+    <path d="M64 0L0 64" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 3"/>
+  </g>
+  <g fill="#3b0a20" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M17 52c0-9.5 6.7-15 15-15s15 5.5 15 15z"/>
+    <circle cx="32" cy="25.5" r="8.5"/>
+  </g>
+</svg>
