@@ -26,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Branding: Clearcut logo (a figure on a rose tile whose background is half "removed" into a transparency checkerboard), rose and ink palette for light and dark mode, favicon and PWA icons.
 - Version in the footer; in-app Feedback menu with GitHub issue forms; CONTRIBUTING.md; footer link to Fileward.
 - Studio credit in the footer (Silverlight DevTech mark, copyright, license link, "More apps"); LICENSE.md (PolyForm Noncommercial 1.0.0); README License and Trademarks sections; THIRD-PARTY-NOTICES.md.
-- Unit tests for mask compositing (with fixture masks), feathering, cleanup, the refine brush and undo history, model plans and the segmenter with a mocked pipeline, ZIP naming/building, settings, queue, CSP, FAQ JSON-LD, routing and feedback URLs.
+- Models are loaded with AutoConfig/AutoProcessor/AutoModel at the pinned commit for every file (not pipeline(), which fetches config files from main in Transformers.js 4.3).
+- Unit tests for mask compositing (with fixture masks), feathering, cleanup, the refine brush and undo history, model plans, the pinned-revision loader and the segmenter with mocked Transformers.js classes, ZIP naming/building, settings, queue, CSP, FAQ JSON-LD, routing and feedback URLs.
 
 ### Known limitations
 - Real model inference was not tested before release: the build machine's network blocks huggingface.co (HTTP 403). The UI pipeline was tested on the live site with a fake worker returning a synthetic mask.

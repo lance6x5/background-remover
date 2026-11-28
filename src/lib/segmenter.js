@@ -1,7 +1,7 @@
 /**
  * Model loading + inference logic used by the worker, written against an
  * injected `pipelineFn` so it can be unit-tested with a fake model (the real
- * one is Transformers.js' `pipeline`, wired up in src/worker/segment.worker.js).
+ * one is createModelLoader() from loader.js, wired up in src/worker/segment.worker.js).
  */
 import { getModel, resolvePlan, fallbackPlan } from './models.js';
 import { createProgressTracker } from './progress.js';

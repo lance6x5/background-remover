@@ -43,7 +43,7 @@ Clearcut (repo: `background-remover`) is a free, private background remover. It 
 - **Why ORMBG is the default:** it's a convolutional network, so it runs reliably on WebAssembly in any browser, and its 8-bit build is small (≈44 MB). It's strongest on people and does well on many everyday objects. MODNet is a portrait-matting network: tiny and fast, soft hair, but not meant for objects.
 - **BiRefNet Lite is experimental:** it gives the best detail on products and pets, but at 1024×1024 it runs out of memory on WebAssembly in most browsers, so Clearcut offers it on WebGPU with fp16 only. Some GPUs still fail with it (e.g. "Too many storage buffers"); Clearcut then shows the error and you can switch back to General.
 - **Precision per backend:** ORMBG fp16 on WebGPU when the adapter supports `shader-f16`, otherwise 8-bit (`q8`) on WASM; MODNet fp32 everywhere; BiRefNet Lite fp16 on WebGPU.
-- **Pinned revisions:** the commit hashes above are passed to Transformers.js as `revision`, so the files can't change under the app. They were taken from Hugging Face pages and other projects' pinned registries because the Hub itself is unreachable from the build machine (see Testing).
+- **Pinned revisions:** the commit hashes above are passed to Transformers.js as `revision` for the config, the image processor and the weights, so the files can't change under the app. Clearcut loads these three itself (`src/lib/loader.js`) instead of calling `pipeline()`, because in Transformers.js 4.3 `pipeline()` first fetches `config.json` and `preprocessor_config.json` from the `main` branch regardless of `revision`. They were taken from Hugging Face pages and other projects' pinned registries because the Hub itself is unreachable from the build machine (see Testing).
 - Sizes are estimates; the progress bar and Settings show the exact bytes.
 - The in-app **About & models** page lists the same information with links to the model cards.
 
@@ -107,7 +107,7 @@ Unit tests (Vitest) cover everything around the model with plain data, fixtures 
 - **Mask compositing** with fixture files (`tests/fixtures/disc-mask-32.pgm`, `disc-photo-32.ppm`): alpha application, compositing over colours and transparent backgrounds (no dark fringes), linear edge blending, mask upsampling.
 - **Feathering and cleanup:** blur symmetry and mean preservation, flat fields stay flat, levels curve monotonic.
 - **Refine brush:** erase/restore dabs, soft falloff, border clipping, stroke spacing, dirty rectangles, undo/redo round-trips and the history memory cap.
-- **Model plumbing with a mocked Transformers.js pipeline:** pinned revisions, device/precision plans, WebGPU → WASM fallback at load and at run time, download errors not retried, BiRefNet refused without WebGPU, progress events.
+- **Model plumbing with mocked Transformers.js classes:** the pinned revision on every request (config, processor, weights), model-class selection, input-name mapping, logits vs probabilities, device/precision plans, WebGPU → WASM fallback at load and at run time, download errors not retried, BiRefNet refused without WebGPU, progress events.
 - **Output and batch:** file naming, unique ZIP names, ZIP building (fake JSZip, plus a real JSZip round-trip in CI), memory-based size limits, settings sanitising and backup round-trip, queue order and failure handling, CSP host list, FAQ JSON-LD, routing, feedback URLs.
 
 **Not tested on the build machine:** real model inference. Its network returns HTTP 403 for huggingface.co, so no model could be downloaded. Real cut-out quality, actual download sizes, WebGPU/WASM speed and BiRefNet Lite's behaviour on real GPUs are therefore unverified. The live site's UI flow (decode, queue, compositing, feathering, brush, undo, downloads, ZIP) was exercised in headless Chrome with the worker replaced by a fake that returns a synthetic mask; see CHANGELOG.
@@ -117,7 +117,7 @@ Unit tests (Vitest) cover everything around the model with plain data, fixtures 
 ```
 src/
   lib/          pure logic: mask (compositing, feather, cleanup, brush, history, sizing), models (registry + plans),
-                segmenter (load/fallback/inference, injectable), queue, files (names, ZIP), settings, export,
+                segmenter (load/fallback/inference, injectable), loader (pinned-revision model loading), queue, files (names, ZIP), settings, export,
                 imaging (canvas glue), modelCache, progress, router, csp, faq, feedback, worker-client
   worker/       segment.worker.js — wires Transformers.js into the segmenter
   components/   React views: HomePage, Dropzone, ModelBar, Queue, Editor, OutputOptions, SettingsPage,

@@ -9,9 +9,18 @@
  * leave this worker except back to the page. The page's CSP applies here too
  * (see worker-client.js).
  */
-import { pipeline, env, RawImage } from '@huggingface/transformers';
+import {
+  env,
+  RawImage,
+  AutoConfig,
+  AutoProcessor,
+  AutoModelForImageSegmentation,
+  AutoModelForSemanticSegmentation,
+  AutoModelForUniversalSegmentation,
+} from '@huggingface/transformers';
 import { ortFiles } from '../lib/models.js';
 import { createSegmenter } from '../lib/segmenter.js';
+import { createModelLoader } from '../lib/loader.js';
 
 env.allowLocalModels = false; // only the Hub (no probing of /models/ on this site)
 env.useBrowserCache = true; // cache weights in the Cache API ("transformers-cache")
@@ -48,7 +57,8 @@ function getCaps() {
 }
 
 const segmenter = createSegmenter({
-  pipelineFn: pipeline,
+  // Loads config, processor and model at the pinned revision (see loader.js for why not pipeline()).
+  pipelineFn: createModelLoader({ RawImage, AutoConfig, AutoProcessor, AutoModelForImageSegmentation, AutoModelForSemanticSegmentation, AutoModelForUniversalSegmentation }),
   getCaps,
   makeImage: (data, w, h) => new RawImage(data, w, h, 4),
   post,
