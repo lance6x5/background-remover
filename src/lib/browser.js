@@ -16,3 +16,18 @@ export function downloadText(text, filename, type = 'text/plain') {
 
 /** Let the browser paint between heavy steps (batch export). */
 export const nextFrame = () => new Promise((r) => setTimeout(r, 0));
+
+/** Can this browser put an image on the clipboard? (Needs a secure context and ClipboardItem.) */
+export function canCopyImage() {
+  return typeof window !== 'undefined' && window.isSecureContext && typeof window.ClipboardItem === 'function' && Boolean(navigator.clipboard?.write);
+}
+
+/**
+ * Copy a PNG to the clipboard (stays on the device). `makeBlob` may return a
+ * Promise: Safari only allows the write if ClipboardItem gets the Promise
+ * synchronously inside the click.
+ */
+export async function copyImage(makeBlob) {
+  const item = new window.ClipboardItem({ 'image/png': Promise.resolve().then(makeBlob) });
+  await navigator.clipboard.write([item]);
+}

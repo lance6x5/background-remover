@@ -1,10 +1,15 @@
-/** Shows which compute backend is active (WebGPU = graphics card, WASM = CPU). */
+/** Shows where the model runs, in plain words first (WebGPU = graphics card, WASM = processor). */
 export default function BackendBadge({ device, dtype, reason }) {
   if (!device) return null;
+  const gpu = device === 'webgpu';
   return (
-    <span className={`badge ${device === 'webgpu' ? 'badge-gpu' : 'badge-wasm'}`} title={reason || undefined}>
-      {device === 'webgpu' ? 'WebGPU (graphics card)' : 'WASM (CPU)'}
-      {dtype ? <span className="badge-sub"> · {dtype}</span> : null}
+    <span className={`badge ${gpu ? 'badge-gpu' : 'badge-wasm'}`} title={reason || undefined}>
+      {gpu ? 'your graphics card' : 'your processor'}
+      <span className="badge-sub">
+        {' '}
+        ({gpu ? 'WebGPU' : 'WASM'}
+        {dtype ? ` · ${dtype}` : ''})
+      </span>
     </span>
   );
 }

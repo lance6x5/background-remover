@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { composeRGBA, paint } from '../lib/imaging.js';
 import { dabPoints, paintDab, unionRect } from '../lib/mask.js';
-import { downloadBlob } from '../lib/browser.js';
+import { canCopyImage, copyImage, downloadBlob } from '../lib/browser.js';
 import { exportPhoto, renderOptions } from '../lib/export.js';
 import { getModel } from '../lib/models.js';
+import { Again, Copy, Download, Glue, Knife, Redo, Refine, Scissors, Undo } from './Icons.jsx';
 
 /** Longest side of the on-screen preview (downloads are always full size). */
 const PREVIEW_MAX = 1400;
@@ -22,6 +23,8 @@ export default function Editor({ item, getHeavy, settings, onSettingsChange, bgI
   const [split, setSplit] = useState(50);
   const [cursor, setCursor] = useState(null); // { x, y, d } in stage px
   const [saving, setSaving] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [dragSplit, setDragSplit] = useState(false);
   const [, setHistoryTick] = useState(0);
   const stroke = useRef(null); // { before, rect, last }
   const frame = useRef(0);
@@ -114,7 +117,19 @@ export default function Editor({ item, getHeavy, settings, onSettingsChange, bgI
 
   const dab = (p) => paintDab(heavy.mask, heavy.width, heavy.height, p.x, p.y, p.radius, tool, settings.hardness);
 
+  // Before/after: drag anywhere on the picture to move the cut line (the range input below does the same by keyboard).
+  const splitFrom = (e) => {
+    const r = stageRef.current.getBoundingClientRect();
+    setSplit(Math.round(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))));
+  };
+
   const onPointerDown = (e) => {
+    if (!refine && ready && (e.button === undefined || e.button === 0)) {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setDragSplit(true);
+      splitFrom(e);
+      return;
+    }
     if (!refine || !ready || (e.button !== undefined && e.button !== 0)) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -124,6 +139,10 @@ export default function Editor({ item, getHeavy, settings, onSettingsChange, bgI
   };
 
   const onPointerMove = (e) => {
+    if (dragSplit) {
+      splitFrom(e);
+      return;
+    }
     if (!refine) return;
     const p = toImage(e);
     setCursor({ x: p.sx, y: p.sy, d: settings.brushSize });
@@ -135,6 +154,7 @@ export default function Editor({ item, getHeavy, settings, onSettingsChange, bgI
   };
 
   const endStroke = () => {
+    setDragSplit(false);
     const s = stroke.current;
     if (!s) return;
     stroke.current = null;
@@ -165,7 +185,21 @@ export default function Editor({ item, getHeavy, settings, onSettingsChange, bgI
     }
   };
 
+  const copy = async () => {
+    setCopying(true);
+    try {
+      await copyImage(async () => (await exportPhoto(photo, item.name, { ...settings, format: 'png' }, bgImage)).blob);
+      notify('Copied as PNG. Paste it into a document, slide or chat.');
+    } catch (err) {
+      notify(`Couldn’t copy: ${err?.message || 'the browser refused'}. Use Download instead.`);
+    } finally {
+      setCopying(false);
+    }
+  };
+
   const model = item.model ? getModel(item.model) : null;
+  const busy = item.status === 'queued' || item.status === 'processing';
+  const opaqueView = !refine && opts.mode !== 'transparent' && !(opts.mode === 'image' && !bgImage);
 
   return (
     <section className="panel editor" aria-labelledby={`${uid}-h`}>
@@ -173,10 +207,9 @@ export default function Editor({ item, getHeavy, settings, onSettingsChange, bgI
         <h2 id={`${uid}-h`} className="truncate">
           {item.name}
         </h2>
-        <p className="small muted">
-          {item.width} × {item.height} px
-          {model ? ` · ${model.label} model` : ''}
-          {item.ms ? ` · ${(item.ms / 1000).toFixed(1)} s` : ''}
+        <p className="small muted editor-meta">
+          {model ? `${model.label} model` : 'Not cut yet'}
+          {item.ms ? ` · cut in ${(item.ms / 1000).toFixed(1)} s` : ''}
         </p>
       </div>
       {item.scaled && (
@@ -190,138 +223,165 @@ export default function Editor({ item, getHeavy, settings, onSettingsChange, bgI
         <div className="error-box" role="alert">
           <p className="error">{item.error}</p>
           <button type="button" className="btn" onClick={() => rerun(item.id)}>
+            <Again />
             Try again
           </button>
         </div>
       )}
 
-      <div
-        ref={stageRef}
-        className={`stage checker${refine ? ' refining' : ''}`}
-        style={{ aspectRatio: `${item.width} / ${item.height}`, width: `min(100%, calc(70vh * ${(item.width / item.height).toFixed(4)}))` }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endStroke}
-        onPointerCancel={endStroke}
-        onPointerLeave={() => setCursor(null)}
-      >
-        <img
-          className="stage-orig"
-          src={item.url}
-          alt={ready ? '' : `Original photo: ${item.name}`}
-          draggable="false"
-          style={!ready ? undefined : refine ? { opacity: ghost ? 0.3 : 0 } : { clipPath: `inset(0 ${100 - split}% 0 0)` }}
-        />
-        {ready && (
-          <canvas
-            ref={canvasRef}
-            className="stage-result"
-            role="img"
-            aria-label={`Result for ${item.name}`}
-            style={refine ? undefined : { clipPath: `inset(0 0 0 ${split}%)` }}
+      <div className="stage-frame" style={{ width: `min(100%, calc(68vh * ${(item.width / item.height).toFixed(4)}))` }}>
+        <div className="ruler" aria-hidden="true">
+          <span className="ruler-label">
+            {item.width} × {item.height} px
+          </span>
+        </div>
+        <div
+          ref={stageRef}
+          className={`stage mat${refine ? ' refining' : ''}${ready && !refine ? ' comparing' : ''}${dragSplit ? ' dragging' : ''}${opaqueView ? ' opaque' : ''}`}
+          style={{ aspectRatio: `${item.width} / ${item.height}` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endStroke}
+          onPointerCancel={endStroke}
+          onPointerLeave={() => setCursor(null)}
+        >
+          <img
+            className="stage-orig"
+            src={item.url}
+            alt={ready ? '' : `Original photo: ${item.name}`}
+            draggable="false"
+            style={!ready ? undefined : refine ? { opacity: ghost ? 0.3 : 0 } : { clipPath: `inset(0 ${100 - split}% 0 0)` }}
           />
-        )}
-        {ready && !refine && <div className="split-line" style={{ left: `${split}%` }} aria-hidden="true" />}
-        {ready && !refine && (
-          <>
-            <span className="stage-tag left" aria-hidden="true">
-              Before
-            </span>
-            <span className="stage-tag right" aria-hidden="true">
-              After
-            </span>
-          </>
-        )}
-        {refine && cursor && (
-          <div
-            className={`brush-cursor ${tool}`}
-            style={{ width: cursor.d, height: cursor.d, left: cursor.x - cursor.d / 2, top: cursor.y - cursor.d / 2 }}
-            aria-hidden="true"
-          />
-        )}
-        {(item.status === 'queued' || item.status === 'processing') && (
-          <div className="stage-busy" role="status">
-            <span className="spinner" aria-hidden="true" />
-            {item.status === 'queued' ? 'Waiting in the queue…' : 'Removing the background on your device…'}
-          </div>
-        )}
+          {ready && (
+            <canvas
+              key={`cut-${item.ms || 0}`}
+              ref={canvasRef}
+              className="stage-result"
+              role="img"
+              aria-label={`Result for ${item.name}`}
+              style={refine ? undefined : { clipPath: `inset(0 0 0 ${split}%)` }}
+            />
+          )}
+          {ready && !refine && (
+            <div className="split-line" style={{ left: `${split}%` }} aria-hidden="true">
+              <span className="split-grip">
+                <Scissors size={16} />
+              </span>
+            </div>
+          )}
+          {ready && !refine && (
+            <>
+              <span className="stage-tag left" aria-hidden="true">
+                Before
+              </span>
+              <span className="stage-tag right" aria-hidden="true">
+                After
+              </span>
+            </>
+          )}
+          {refine && cursor && (
+            <div
+              className={`brush-cursor ${tool}`}
+              style={{ width: cursor.d, height: cursor.d, left: cursor.x - cursor.d / 2, top: cursor.y - cursor.d / 2 }}
+              aria-hidden="true"
+            />
+          )}
+          {busy && (
+            <>
+              <div className={`cut-line${item.status === 'processing' ? ' cutting' : ''}`} aria-hidden="true" />
+              <div className="stage-busy" role="status">
+                <Scissors size={18} />
+                {item.status === 'queued' ? 'Waiting its turn on the mat…' : 'Cutting along the edge, on your device…'}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {ready && !refine && (
         <div className="field compare">
-          <label htmlFor={`${uid}-split`}>Before / after</label>
+          <div className="field-head">
+            <label htmlFor={`${uid}-split`}>Before / after</label>
+            <span className="small muted">Drag across the picture, or use the arrow keys here</span>
+          </div>
           <input id={`${uid}-split`} type="range" min="0" max="100" step="1" value={split} onChange={(e) => setSplit(Number(e.target.value))} />
         </div>
       )}
 
       {ready && (
-        <div className="refine">
-          <div className="actions start">
-            <button type="button" className={`btn${refine ? ' primary' : ''}`} aria-pressed={refine} onClick={() => setRefine((r) => !r)}>
-              {refine ? 'Done refining' : 'Refine with brush'}
+        <div className="actions start editor-actions">
+          <button type="button" className="btn primary" onClick={download} disabled={saving}>
+            <Download />
+            {saving ? 'Saving…' : `Download ${settings.format === 'webp' ? 'WebP' : 'PNG'}`}
+          </button>
+          {canCopyImage() && (
+            <button type="button" className="btn" onClick={copy} disabled={copying}>
+              <Copy />
+              {copying ? 'Copying…' : 'Copy image'}
             </button>
-            {refine && (
-              <>
-                <div className="seg" role="radiogroup" aria-label="Brush">
-                  {[
-                    ['erase', 'Erase'],
-                    ['restore', 'Restore'],
-                  ].map(([id, label]) => (
-                    <label key={id} className={`seg-btn${tool === id ? ' selected' : ''}`}>
-                      <input type="radio" name={`${uid}-tool`} value={id} checked={tool === id} onChange={() => setTool(id)} />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-                <button type="button" className="btn" onClick={undo} disabled={!heavy.history.canUndo}>
-                  Undo
-                </button>
-                <button type="button" className="btn" onClick={redo} disabled={!heavy.history.canRedo}>
-                  Redo
-                </button>
-              </>
-            )}
-          </div>
-          {refine && (
-            <div className="grid-2">
-              <div className="field">
-                <div className="field-head">
-                  <label htmlFor={`${uid}-size`}>Brush size</label>
-                  <span className="small muted">{settings.brushSize} px</span>
-                </div>
-                <input id={`${uid}-size`} type="range" min="4" max="200" step="1" value={settings.brushSize} onChange={(e) => onSettingsChange({ brushSize: Number(e.target.value) })} />
-              </div>
-              <div className="field">
-                <div className="field-head">
-                  <label htmlFor={`${uid}-hard`}>Brush hardness</label>
-                  <span className="small muted">{Math.round(settings.hardness * 100)}%</span>
-                </div>
-                <input id={`${uid}-hard`} type="range" min="0" max="1" step="0.05" value={settings.hardness} onChange={(e) => onSettingsChange({ hardness: Number(e.target.value) })} />
-              </div>
-              <label className="inline">
-                <input type="checkbox" checked={ghost} onChange={(e) => setGhost(e.target.checked)} /> Show the original faintly
-              </label>
-              <button type="button" className="link-btn" onClick={resetEdits} disabled={!heavy.history.canUndo && !heavy.history.canRedo}>
-                Reset all edits
-              </button>
-              <p className="small muted span-2">
-                Paint with the mouse, a pen or your finger. <strong>Erase</strong> removes leftover background, <strong>Restore</strong> brings back parts of the
-                subject. Shortcuts: <kbd>E</kbd>/<kbd>R</kbd> switch tool, <kbd>[</kbd>/<kbd>]</kbd> brush size, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo,{' '}
-                <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo. While refining, the preview shows the cut-out on a checkerboard.
-              </p>
-            </div>
           )}
+          <button type="button" className={`btn${refine ? ' selected' : ''}`} aria-pressed={refine} onClick={() => setRefine((r) => !r)}>
+            <Refine />
+            {refine ? 'Done refining' : 'Refine by hand'}
+          </button>
+          <button type="button" className="btn quiet" onClick={() => rerun(item.id)} title="Run the selected model again (discards brush edits)">
+            <Again />
+            Cut again with {getModel(settings.model).label}
+          </button>
         </div>
       )}
 
-      {ready && (
-        <div className="actions start">
-          <button type="button" className="btn primary" onClick={download} disabled={saving}>
-            {saving ? 'Saving…' : `Download ${settings.format === 'webp' ? 'WebP' : 'PNG'}`}
-          </button>
-          <button type="button" className="btn" onClick={() => rerun(item.id)} title="Run the selected model again (discards brush edits)">
-            Run again with {getModel(settings.model).label}
-          </button>
+      {ready && refine && (
+        <div className="refine">
+          <div className="actions start">
+            <div className="seg" role="radiogroup" aria-label="Brush">
+              {[
+                ['erase', 'Erase', Knife],
+                ['restore', 'Restore', Glue],
+              ].map(([id, label, ToolIcon]) => (
+                <label key={id} className={`seg-btn${tool === id ? ' selected' : ''}`}>
+                  <input type="radio" name={`${uid}-tool`} value={id} checked={tool === id} onChange={() => setTool(id)} />
+                  <ToolIcon size={18} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <button type="button" className="btn" onClick={undo} disabled={!heavy.history.canUndo}>
+              <Undo />
+              Undo
+            </button>
+            <button type="button" className="btn" onClick={redo} disabled={!heavy.history.canRedo}>
+              <Redo />
+              Redo
+            </button>
+          </div>
+          <div className="grid-2">
+            <div className="field">
+              <div className="field-head">
+                <label htmlFor={`${uid}-size`}>Brush size</label>
+                <span className="small muted num">{settings.brushSize} px</span>
+              </div>
+              <input id={`${uid}-size`} type="range" min="4" max="200" step="1" value={settings.brushSize} onChange={(e) => onSettingsChange({ brushSize: Number(e.target.value) })} />
+            </div>
+            <div className="field">
+              <div className="field-head">
+                <label htmlFor={`${uid}-hard`}>Brush hardness</label>
+                <span className="small muted num">{Math.round(settings.hardness * 100)}%</span>
+              </div>
+              <input id={`${uid}-hard`} type="range" min="0" max="1" step="0.05" value={settings.hardness} onChange={(e) => onSettingsChange({ hardness: Number(e.target.value) })} />
+            </div>
+            <label className="inline">
+              <input type="checkbox" checked={ghost} onChange={(e) => setGhost(e.target.checked)} /> Show the original faintly
+            </label>
+            <button type="button" className="link-btn" onClick={resetEdits} disabled={!heavy.history.canUndo && !heavy.history.canRedo}>
+              Reset all edits
+            </button>
+            <p className="small muted span-2">
+              Paint with the mouse, a pen or your finger. <strong>Erase</strong> trims leftover background, <strong>Restore</strong> glues back parts of the
+              subject. Shortcuts: <kbd>E</kbd>/<kbd>R</kbd> switch tool, <kbd>[</kbd>/<kbd>]</kbd> brush size, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo,{' '}
+              <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo. While refining, the cut-out is shown on the bare mat.
+            </p>
+          </div>
         </div>
       )}
     </section>

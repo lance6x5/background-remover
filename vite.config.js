@@ -117,8 +117,8 @@ export default defineConfig({
         name: 'Clearcut – Private Background Remover',
         short_name: 'Clearcut',
         description: 'Remove photo backgrounds on your device with open-source AI. No uploads, works offline.',
-        theme_color: '#be185d',
-        background_color: '#fbf6f8',
+        theme_color: '#0f3a2d',
+        background_color: '#0f3a2d',
         display: 'standalone',
         start_url: BASE,
         scope: BASE,
@@ -132,7 +132,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell incl. the segmentation worker bundle (large: it contains Transformers.js).
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         globIgnores: ['**/og-image.png', 'ort/**'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',

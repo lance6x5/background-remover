@@ -9,6 +9,11 @@ const MODES = [
   ['image', 'Your image'],
 ];
 
+const GROUPS = [
+  ['paper', 'Cut papers'],
+  ['plain', 'Plain'],
+];
+
 /** Background, edge and file-format options. They apply to every photo in the batch. */
 export default function OutputOptions({ settings, onChange, bgImage, onBgImage, notify }) {
   const uid = useId();
@@ -18,8 +23,8 @@ export default function OutputOptions({ settings, onChange, bgImage, onBgImage, 
   return (
     <div className="options">
       <fieldset>
-        <legend>Background</legend>
-        <div className="seg" role="radiogroup" aria-label="Background">
+        <legend>Backing</legend>
+        <div className="seg" role="radiogroup" aria-label="Backing">
           {MODES.map(([id, label]) => (
             <label key={id} className={`seg-btn${settings.mode === id ? ' selected' : ''}`}>
               <input type="radio" name={`${uid}-mode`} value={id} checked={settings.mode === id} onChange={() => onChange({ mode: id })} />
@@ -31,44 +36,54 @@ export default function OutputOptions({ settings, onChange, bgImage, onBgImage, 
 
       {settings.mode === 'color' && (
         <div className="field">
-          <span className="field-label" id={`${uid}-sw`}>
-            Colour
+          <span className="field-label visually-hidden" id={`${uid}-sw`}>
+            Your colours and a colour picker
           </span>
-          <div className="swatches" role="group" aria-labelledby={`${uid}-sw`}>
-            {COLOR_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="swatch"
-                style={{ background: p.hex }}
-                aria-label={p.label}
-                aria-pressed={settings.color === p.hex}
-                title={p.label}
-                onClick={() => pickColor(p.hex)}
-              />
-            ))}
-            {settings.customColors.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className="swatch"
-                style={{ background: c }}
-                aria-label={`Recent colour ${c}`}
-                aria-pressed={settings.color === c}
-                title={c}
-                onClick={() => pickColor(c)}
-              />
-            ))}
-            <label className="color-input">
-              <span className="visually-hidden">Pick any colour</span>
-              <input
-                type="color"
-                value={settings.color}
-                onChange={(e) => onChange({ color: e.target.value.toLowerCase() })}
-                onBlur={(e) => onChange({ customColors: rememberColor(settings.customColors, e.target.value) })}
-              />
-            </label>
-            <code className="small">{settings.color}</code>
+          {GROUPS.map(([group, label]) => (
+            <div key={group} className="swatch-row">
+              <span className="swatch-group small muted">{label}</span>
+              <div className="swatches" role="group" aria-label={`${label} colours`}>
+                {COLOR_PRESETS.filter((p) => p.group === group).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`swatch${group === 'paper' ? ' paper' : ''}`}
+                    style={{ '--swatch': p.hex }}
+                    aria-label={p.label}
+                    aria-pressed={settings.color === p.hex}
+                    title={p.label}
+                    onClick={() => pickColor(p.hex)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className="swatch-row">
+            <span className="swatch-group small muted">Your colours</span>
+            <div className="swatches" role="group" aria-labelledby={`${uid}-sw`}>
+              {settings.customColors.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className="swatch"
+                  style={{ '--swatch': c }}
+                  aria-label={`Recent colour ${c}`}
+                  aria-pressed={settings.color === c}
+                  title={c}
+                  onClick={() => pickColor(c)}
+                />
+              ))}
+              <label className="color-input">
+                <span className="visually-hidden">Pick any colour</span>
+                <input
+                  type="color"
+                  value={settings.color}
+                  onChange={(e) => onChange({ color: e.target.value.toLowerCase() })}
+                  onBlur={(e) => onChange({ customColors: rememberColor(settings.customColors, e.target.value) })}
+                />
+              </label>
+              <code className="small">{settings.color}</code>
+            </div>
           </div>
         </div>
       )}
@@ -120,6 +135,14 @@ export default function OutputOptions({ settings, onChange, bgImage, onBgImage, 
           </p>
         </div>
       )}
+
+      <label className="toggle-row">
+        <input type="checkbox" checked={settings.shadow} onChange={(e) => onChange({ shadow: e.target.checked })} />
+        <span>
+          <strong>Paper lift</strong>
+          <span className="small muted"> A soft shadow under the subject, as if it were cut from paper and laid on top. Included in downloads.</span>
+        </span>
+      </label>
 
       <fieldset>
         <legend>Edges</legend>

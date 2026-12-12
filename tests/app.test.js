@@ -79,6 +79,21 @@ describe('settings', () => {
     expect(rememberColor([], COLOR_PRESETS[1].hex)).toEqual([]);
     expect(rememberColor(Array.from({ length: 8 }, (_, i) => `#00000${i}`), '#abcdef')).toHaveLength(8);
   });
+  it('offers bold cut-paper colours next to the plain presets, all distinct and never remembered as custom', () => {
+    const paper = COLOR_PRESETS.filter((p) => p.group === 'paper');
+    expect(paper.length).toBeGreaterThanOrEqual(4);
+    expect(COLOR_PRESETS.every((p) => ['plain', 'paper'].includes(p.group))).toBe(true);
+    expect(new Set(COLOR_PRESETS.map((p) => p.hex)).size).toBe(COLOR_PRESETS.length);
+    expect(rememberColor([], paper[0].hex)).toEqual([]);
+  });
+  it('paper lift is off by default, kept when on, and old settings without it still load', () => {
+    expect(DEFAULT_SETTINGS.shadow).toBe(false);
+    expect(migrateSettings({ shadow: true }).shadow).toBe(true);
+    expect(migrateSettings({ shadow: 'yes' }).shadow).toBe(false);
+    const old = { model: 'portrait', mode: 'color', color: '#438edb', feather: 2 };
+    expect(migrateSettings(old)).toMatchObject({ ...old, shadow: false });
+    expect(parseBackup(JSON.stringify({ kind: 'clearcut-settings', version: 1, settings: old })).shadow).toBe(false);
+  });
   it('has white and ID-photo blue presets', () => {
     expect(COLOR_PRESETS.map((p) => p.id)).toContain('white');
     expect(COLOR_PRESETS.find((p) => p.id === 'id-blue').hex).toBe('#438edb');
@@ -125,7 +140,7 @@ describe('privacy: CSP', () => {
     for (const h of MODEL_HOSTS) expect(h).toMatch(/^https:\/\/([a-z0-9-]+\.)*(huggingface\.co|hf\.co)$/);
     expect(csp).not.toMatch(/https:(\s|;|$)/); // no scheme-wide wildcard
     expect(csp).not.toMatch(/\*/);
-    expect(csp).not.toMatch(/abacus|analytics|anthropic|openai/);
+    expect(csp).not.toMatch(/abacus|analytics|openai|openrouter/);
   });
   it('keeps scripts to self (+ WASM compile) and workers to self/blob', () => {
     expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");

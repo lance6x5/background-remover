@@ -8,12 +8,21 @@ import { isHexColor } from './mask.js';
 export const SETTINGS_KEY = 'clearcut.settings';
 export const BACKUP_KIND = 'clearcut-settings';
 
-/** Background colour presets ("ID-photo blue" is the common passport/visa backdrop). */
+/**
+ * Background colour presets. "Plain" are the everyday backdrops ("ID-photo blue"
+ * is the common passport/visa backdrop); "paper" are bold flat cut-paper colours.
+ */
 export const COLOR_PRESETS = [
-  { id: 'white', label: 'White', hex: '#ffffff' },
-  { id: 'id-blue', label: 'ID-photo blue', hex: '#438edb' },
-  { id: 'light-grey', label: 'Light grey', hex: '#f0f0f0' },
-  { id: 'black', label: 'Black', hex: '#000000' },
+  { id: 'white', label: 'White', hex: '#ffffff', group: 'plain' },
+  { id: 'id-blue', label: 'ID-photo blue', hex: '#438edb', group: 'plain' },
+  { id: 'light-grey', label: 'Light grey', hex: '#f0f0f0', group: 'plain' },
+  { id: 'black', label: 'Black', hex: '#000000', group: 'plain' },
+  { id: 'lemon', label: 'Lemon paper', hex: '#f4c430', group: 'paper' },
+  { id: 'vermilion', label: 'Vermilion paper', hex: '#e4412b', group: 'paper' },
+  { id: 'coral', label: 'Coral paper', hex: '#f2937e', group: 'paper' },
+  { id: 'leaf', label: 'Leaf green paper', hex: '#2f8f5b', group: 'paper' },
+  { id: 'cobalt', label: 'Cobalt paper', hex: '#2350c4', group: 'paper' },
+  { id: 'plum', label: 'Plum paper', hex: '#6b2d5c', group: 'paper' },
 ];
 
 export const OUTPUT_MODES = ['transparent', 'color', 'blur', 'image'];
@@ -26,6 +35,7 @@ export const DEFAULT_SETTINGS = {
   blur: 12, // background blur strength (px at 1000 px wide)
   feather: 1, // edge feather radius (px at 1000 px wide)
   cleanup: true, // remove faint haze / make subject solid
+  shadow: false, // soft "paper lift" shadow under the subject
   format: 'png', // 'png' | 'webp'
   quality: 0.92, // WebP quality
   brushSize: 40, // screen px
@@ -49,6 +59,7 @@ export function migrateSettings(raw) {
   s.blur = num(r.blur, 0, 40, DEFAULT_SETTINGS.blur);
   s.feather = num(r.feather, 0, 20, DEFAULT_SETTINGS.feather);
   s.cleanup = r.cleanup !== false;
+  s.shadow = r.shadow === true;
   if (['png', 'webp'].includes(r.format)) s.format = r.format;
   s.quality = num(r.quality, 0.5, 1, DEFAULT_SETTINGS.quality);
   s.brushSize = num(r.brushSize, 4, 200, DEFAULT_SETTINGS.brushSize);

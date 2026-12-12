@@ -136,6 +136,55 @@ export function compositeOver(bg, fg, alpha) {
   return bg;
 }
 
+/**
+ * "Paper lift" shadow: the subject's alpha shifted by (dx, dy) px, blurred by
+ * `blur` px and scaled by `opacity` (0..1), so the cut-out looks like a paper
+ * layer lifted off its backing. Returns a new Uint8ClampedArray (an alpha map).
+ */
+export function shadowAlpha(alpha, w, h, { dx = 0, dy = 0, blur = 0, opacity = 0.35 } = {}) {
+  const ox = Math.round(dx);
+  const oy = Math.round(dy);
+  const shifted = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) {
+    const sy = y - oy;
+    if (sy < 0 || sy >= h) continue;
+    for (let x = 0; x < w; x++) {
+      const sx = x - ox;
+      if (sx >= 0 && sx < w) shifted[y * w + x] = alpha[sy * w + sx];
+    }
+  }
+  const soft = blur > 0 ? blurChannel(shifted, w, h, blur) : shifted;
+  const k = Math.min(1, Math.max(0, opacity));
+  for (let i = 0; i < soft.length; i++) soft[i] = Math.round(soft[i] * k);
+  return soft;
+}
+
+/**
+ * Lay a black shadow (alpha map from shadowAlpha) onto an RGBA background in
+ * place. Works on opaque backgrounds (darkens them) and on transparent ones
+ * (leaves a soft semi-transparent shadow in the PNG). Returns `bg`.
+ */
+export function applyShadow(bg, shadow) {
+  for (let i = 0, p = 0; i < shadow.length; i++, p += 4) {
+    const a = shadow[i] / 255;
+    if (a === 0) continue;
+    const bgA = bg[p + 3] / 255;
+    const outA = a + bgA * (1 - a);
+    const keep = (bgA * (1 - a)) / outA;
+    bg[p] = clamp255(Math.round(bg[p] * keep));
+    bg[p + 1] = clamp255(Math.round(bg[p + 1] * keep));
+    bg[p + 2] = clamp255(Math.round(bg[p + 2] * keep));
+    bg[p + 3] = clamp255(Math.round(outA * 255));
+  }
+  return bg;
+}
+
+/** Shadow geometry relative to the picture's long side (same look in preview and download). */
+export function shadowParams(w, h) {
+  const ref = Math.max(w, h) / 1000;
+  return { dx: 6 * ref, dy: 12 * ref, blur: 14 * ref, opacity: 0.38 };
+}
+
 /** RGBA buffer filled with one opaque colour ("#rrggbb"). */
 export function solidRGBA(w, h, hex) {
   const [r, g, b] = hexToRgb(hex);

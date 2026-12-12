@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { ACCEPT } from '../lib/files.js';
+import { AddSheet, Scissors } from './Icons.jsx';
 
-/** Drag-and-drop zone + file picker. Paste (Ctrl/Cmd+V) is handled by the home page. */
+/** Drag-and-drop zone + file picker, drawn as a "cut here" outline on the mat. Paste (Ctrl/Cmd+V) is handled by the home page. */
 export default function Dropzone({ onFiles, compact = false }) {
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
@@ -27,17 +28,23 @@ export default function Dropzone({ onFiles, compact = false }) {
         if (e.dataTransfer?.files?.length) onFiles(e.dataTransfer.files);
       }}
     >
-      {!compact && (
-        <svg className="dz-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-          <rect x="6" y="9" width="36" height="30" rx="5" fill="none" stroke="currentColor" strokeWidth="2.5" />
-          <circle cx="18" cy="20" r="4" fill="currentColor" />
-          <path d="M9 35l10-10 7 7 5-5 8 8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
-        </svg>
-      )}
-      <p className={compact ? 'dz-text small' : 'dz-text'}>
-        <strong>Drop photos here</strong>, paste with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>V</kbd>, or
+      <span className="dz-scissors" aria-hidden="true">
+        <Scissors size={compact ? 18 : 24} />
+      </span>
+      {!compact && <p className="dz-title">{dragging ? 'Let go to lay them on the mat' : 'Drop photos on the mat'}</p>}
+      <p className={compact ? 'dz-text' : 'dz-text muted'}>
+        {compact ? (
+          <>
+            <strong>Add more photos</strong>: drop, paste (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>V</kbd>) or
+          </>
+        ) : (
+          <>
+            or paste one with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>V</kbd>
+          </>
+        )}
       </p>
       <button type="button" className="btn primary" onClick={() => inputRef.current?.click()}>
+        <AddSheet />
         Choose photos
       </button>
       <input
@@ -53,7 +60,7 @@ export default function Dropzone({ onFiles, compact = false }) {
           e.target.value = '';
         }}
       />
-      {!compact && <p className="small muted">JPG, PNG, WebP, GIF, BMP or AVIF. Add as many as you like: they're processed one by one.</p>}
+      {!compact && <p className="dz-hint small">JPG, PNG, WebP, GIF, BMP or AVIF. Add a whole batch: they're cut out one by one, on this device.</p>}
     </div>
   );
 }

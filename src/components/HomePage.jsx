@@ -4,10 +4,29 @@ import ModelBar from './ModelBar.jsx';
 import Queue from './Queue.jsx';
 import Editor from './Editor.jsx';
 import OutputOptions from './OutputOptions.jsx';
+import { Shield } from './Icons.jsx';
 import { FAQ } from '../lib/faq.js';
 import { href } from '../lib/router.js';
 
 const FILEWARD_HEIC = 'https://lance6x5.github.io/private-file-toolkit/heic-to-jpg/';
+
+const LEAF =
+  'M100 230C96 200 98 180 92 160C70 168 48 160 40 140C62 138 78 142 90 148C86 130 84 118 80 104C58 110 38 100 32 80C54 80 70 84 82 92C82 74 86 60 90 46C76 40 66 26 66 10C82 18 94 30 98 44C104 30 116 18 132 12C130 28 120 40 106 48C110 62 112 76 112 90C124 80 142 74 162 76C154 96 136 104 114 104C114 118 112 132 110 146C124 138 144 134 164 140C154 160 132 166 108 160C104 182 104 206 108 230Z';
+
+/** First-run illustration: a paper leaf cut from its backing sheet, lifted off along the dotted cut line. */
+function Collage() {
+  return (
+    <svg className="collage" viewBox="0 0 360 290" aria-hidden="true" focusable="false">
+      <polygon className="collage-sheet" points="38,30 182,22 300,34 318,150 306,268 170,276 46,262 30,140" />
+      <path className="collage-hole" d={LEAF} transform="translate(80 36)" />
+      <path className="collage-cutline" d={LEAF} transform="translate(80 36)" />
+      <g className="collage-lift">
+        <path className="collage-shadow" d={LEAF} transform="translate(152 34) rotate(12 100 120)" />
+        <path className="collage-leaf" d={LEAF} transform="translate(144 20) rotate(12 100 120)" />
+      </g>
+    </svg>
+  );
+}
 
 export default function HomePage({ titleRef, notify, settings, onSettingsChange, app, bgImage, onBgImage }) {
   const { items, selectedId, addFiles } = app;
@@ -50,15 +69,13 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
 
   return (
     <>
-      <section className="hero" aria-labelledby="page-title">
+      <section className={`hero${hasItems ? ' compact' : ''}`} aria-labelledby="page-title">
         <h1 id="page-title" ref={titleRef} tabIndex={-1}>
-          Free background remover: no upload, private, works offline
+          Free background remover<span className="visually-hidden">: </span>
+          <span className="h1-sub">no upload, private, works offline</span>
         </h1>
         <p className="privacy-badge">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <Shield size={18} />
           Your photos never leave this device
         </p>
         {!hasItems && (
@@ -67,9 +84,10 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
             background or a blurred backdrop in seconds, with no account and no watermark.
           </p>
         )}
+        {!hasItems && <Collage />}
       </section>
 
-      <div className="panel">
+      <div className="panel bench">
         <Dropzone onFiles={onFiles} compact={hasItems} />
         <ModelBar settings={settings} onChange={onSettingsChange} app={app} />
       </div>
@@ -90,7 +108,7 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
             notify={notify}
           />
           <aside className="panel side" aria-label="Output options">
-            <h2>Output</h2>
+            <h2>Backing &amp; output</h2>
             <OutputOptions settings={settings} onChange={onSettingsChange} bgImage={bgImage} onBgImage={onBgImage} notify={notify} />
             <p className="small muted">These options apply to every photo, including the ZIP download.</p>
           </aside>
@@ -101,18 +119,19 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
         <h2 id="how-h">How it works</h2>
         <ol className="steps">
           <li>
-            <strong>Add photos</strong>: drop them, pick them or paste a screenshot. Add a whole batch if you like.
+            <strong>Add photos.</strong> Drop them, pick them or paste a screenshot. Add a whole batch if you like.
           </li>
           <li>
-            <strong>The model runs on your device.</strong> The first time, your browser downloads the model (about 44 MB for the default) from Hugging Face
+            <strong>The model cuts on your device.</strong> The first time, your browser downloads the model (about 44 MB for the default) from Hugging Face
             and keeps it. After that it works offline.
           </li>
           <li>
-            <strong>Choose a background</strong>: transparent, a colour such as white or ID-photo blue, a blurred copy of the photo, or your own image.
+            <strong>Choose a backing.</strong> Transparent, a colour such as white, ID-photo blue or a bold cut paper, a blurred copy of the photo, or your own
+            image.
           </li>
           <li>
-            <strong>Fix details</strong> with the refine brush and edge feathering, compare with the before/after slider, then download PNG or WebP, one by
-            one or as a ZIP.
+            <strong>Fix details and save.</strong> Refine by hand, soften the edge, compare before and after, then download PNG or WebP, copy it, or take
+            everything as a ZIP.
           </li>
         </ol>
         <p>

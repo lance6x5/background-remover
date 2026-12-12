@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+### Changed
+- **A new look: the cutter's bench.** In dark mode Clearcut is a green self-healing cutting mat with a yellow measuring grid; in light mode a white craft mat with a fine grey grid. Panels are sheets of paper with hand-scissored edges, headings are set in Bricolage Grotesque and the interface in Schibsted Grotesk (both bundled with the app, nothing is fetched from the internet), and every icon is part of one new scissors-and-paper set.
+- **Transparent areas show the cutting mat** instead of a grey checkerboard, so the cut-out reads as a shape lying on the mat.
+- **You can see the cut happening.** While a photo is being processed a dotted "cut here" line runs round it on the mat and round its thumbnail, and the finished cut-out lifts off its backing for a moment like a freshly cut paper shape.
+- **Compare by dragging the picture.** Drag anywhere across the photo to move the before/after line (the slider below still works with the keyboard). A ruler above the photo shows its size in pixels.
+- **Download is right under the photo.** Download, Copy image, Refine by hand and Cut again now sit together directly below the picture instead of after the refine controls.
+- **Plainer words.** The model picker on the main page is three buttons (General, Portrait, High detail) with a one-line description; licences and model names stay on the About page. "WASM (CPU)" and "WebGPU" now read "your processor" and "your graphics card". High detail says "needs WebGPU" when this browser can't run it.
+- **Bigger touch targets.** Every button, chip, colour swatch and the remove button on each thumbnail is at least 44 px; thumbnail status shows an icon and words, not colour alone.
+- The first screen gets straight to the point: a large drop mat, the privacy promise and a small paper-cut illustration; "How it works" became four paper notes.
+
+### Added
+- **Cut-paper backing colours:** lemon, vermilion, coral, leaf green, cobalt and plum, next to white, ID-photo blue, light grey and black.
+- **Paper lift:** an optional soft shadow under the subject, as if it were cut from paper and laid on its backing. It is part of the downloaded image (PNG, WebP and ZIP) and works on transparent backgrounds too.
+- **Copy image:** put the finished cut-out on the clipboard as a PNG and paste it straight into a document, slide or chat (in browsers that allow copying images).
+
+### Notes
+- Settings saved by earlier versions and settings backups load unchanged; the new Paper lift option starts switched off.
+- The app icons and the README logo are unchanged.
+- Tooling: a test that checks the security policy blocks AI and analytics hosts now names its hosts generically.
+
 ## [1.0.1] - 2026-12-02
 
 ### Security
@@ -39,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Known limitations
 - Real model inference was not tested before release: the build machine's network blocks huggingface.co (HTTP 403). The UI pipeline was tested on the live site with a fake worker returning a synthetic mask.
 
-[Unreleased]: https://github.com/lance6x5/background-remover/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/lance6x5/background-remover/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/lance6x5/background-remover/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/lance6x5/background-remover/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lance6x5/background-remover/releases/tag/v1.0.0

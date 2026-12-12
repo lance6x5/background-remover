@@ -4,7 +4,7 @@ import { nextFrame } from './browser.js';
 
 /** Options that affect the rendered picture. */
 export function renderOptions(settings, bgImage) {
-  return { mode: settings.mode, color: settings.color, blur: settings.blur, feather: settings.feather, cleanup: settings.cleanup, bgImage };
+  return { mode: settings.mode, color: settings.color, blur: settings.blur, feather: settings.feather, cleanup: settings.cleanup, shadow: settings.shadow, bgImage };
 }
 
 /** Render one photo at full resolution and encode it. Returns { blob, name, fellBack }. */

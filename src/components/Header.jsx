@@ -1,7 +1,8 @@
 import { href } from '../lib/router.js';
+import { Scissors } from './Icons.jsx';
 
 const NAV = [
-  ['home', 'Remove background'],
+  ['home', 'Cut out'],
   ['settings', 'Settings'],
   ['about', 'About & models'],
 ];
@@ -11,7 +12,12 @@ export default function Header({ route }) {
     <header className="app-header">
       <div className="header-inner">
         <a className="brand" href={href('home')} aria-label="Clearcut home">
-          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Clearcut" width="150" height="36" />
+          <span className="brand-mark" aria-hidden="true">
+            <Scissors size={22} />
+          </span>
+          <span className="brand-word" aria-hidden="true">
+            Clear<span className="brand-cut">cut</span>
+          </span>
         </a>
         <nav aria-label="Main">
           <ul className="nav">

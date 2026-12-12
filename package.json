@@ -1,7 +1,7 @@
 {
   "name": "background-remover",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "type": "module",
   "description": "Clearcut - remove photo backgrounds in your browser with open-source AI. No uploads.",
   "author": "Silverlight DevTech",

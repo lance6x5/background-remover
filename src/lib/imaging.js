@@ -2,7 +2,7 @@
  * Browser imaging layer (canvas + ImageBitmap). Pixel maths lives in mask.js;
  * this file only moves pixels in and out of canvases and encodes files.
  */
-import { applyAlpha, blurRGBA, compositeOver, coverRect, finalAlpha, fitSide, fitWithin, resizeMask, solidRGBA } from './mask.js';
+import { applyAlpha, applyShadow, blurRGBA, compositeOver, coverRect, finalAlpha, fitSide, fitWithin, resizeMask, shadowAlpha, shadowParams, solidRGBA } from './mask.js';
 import { FORMATS } from './files.js';
 import { INFERENCE_MAX_SIDE } from './models.js';
 
@@ -94,7 +94,14 @@ export function composeRGBA(photo, opts, maxSide = Infinity) {
   const alpha = finalAlpha(m, w, h, { cleanup: opts.cleanup, feather: opts.feather * ref });
   const mode = opts.mode === 'image' && !opts.bgImage ? 'transparent' : opts.mode;
 
-  if (mode === 'transparent') return { data: applyAlpha(src, alpha), width: w, height: h, opaque: false };
+  // Optional "paper lift": a soft shadow under the subject, laid on the background first.
+  const lift = opts.shadow ? shadowAlpha(alpha, w, h, shadowParams(w, h)) : null;
+
+  if (mode === 'transparent') {
+    if (!lift) return { data: applyAlpha(src, alpha), width: w, height: h, opaque: false };
+    const layer = applyShadow(new Uint8ClampedArray(w * h * 4), lift);
+    return { data: compositeOver(layer, src, alpha), width: w, height: h, opaque: false };
+  }
 
   let bg;
   if (mode === 'color') {
@@ -118,6 +125,7 @@ export function composeRGBA(photo, opts, maxSide = Infinity) {
     ctx.drawImage(opts.bgImage, r.x, r.y, r.w, r.h);
     bg = ctx.getImageData(0, 0, w, h).data;
   }
+  if (lift) applyShadow(bg, lift);
   return { data: compositeOver(bg, src, alpha), width: w, height: h, opaque: true };
 }
 

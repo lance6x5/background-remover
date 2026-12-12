@@ -19,14 +19,16 @@ Clearcut (repo: `background-remover`) is a free, private background remover. It 
 - **Three models** (all permissively licensed, see below): General (default), Portrait (fast) and High detail (experimental, WebGPU only). Download size and license are shown before anything downloads.
 - **WebGPU or WASM.** WebGPU is used automatically when the browser has a usable GPU adapter, with a WebAssembly fallback (also used if WebGPU fails to load or run a model). The active backend and precision are shown on screen; you can force WASM in Settings.
 - **Downloads once.** Model files are cached by Transformers.js in the Cache API, with a download progress bar. Settings lists the downloaded models and their size, with **Remove** per model and **Clear downloaded models**.
-- **Before/after slider** on every result.
-- **Output backgrounds:** transparent, solid colour (colour picker, presets White, ID-photo blue `#438edb`, Light grey and Black, plus your recent colours), a blurred copy of the original photo (adjustable strength), or your own background image (scaled to cover; kept in memory only).
+- **Before/after**: drag across the picture (or use the slider) to compare.
+- **Output backgrounds:** transparent, solid colour (colour picker, presets White, ID-photo blue `#438edb`, Light grey and Black, six bold cut-paper colours, plus your recent colours), a blurred copy of the original photo (adjustable strength), or your own background image (scaled to cover; kept in memory only).
+- **Paper lift:** an optional soft drop shadow under the subject, baked into the download (also on transparent PNGs).
+- **Copy image** puts the cut-out on the clipboard as a PNG, where the browser allows it.
 - **Refine brush:** Erase / Restore with adjustable size and hardness, a faint view of the original underneath, undo/redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y), `[`/`]` for size, `E`/`R` for the tool, and "Reset all edits". Works with mouse, pen and touch.
 - **Edges:** edge feathering slider and an optional cleanup that removes faint haze in the background and makes the subject fully solid (on by default).
 - **Download PNG or WebP** (quality slider for WebP), or everything as a **ZIP** (JSZip, loaded only when you use it). Browsers that can't encode WebP (Safari) save PNG and tell you.
 - **Original resolution** is kept up to a limit based on `navigator.deviceMemory` (6 MP at ≤1 GB, 8 MP at 2 GB, 16 MP at 4 GB or unknown, 24 MP at 8 GB+). Bigger photos are scaled down with a visible warning. The model always sees a ≤1280 px copy; its mask is upsampled to the photo.
 - **Your data.** Only settings are stored (localStorage). Export / import settings as JSON and **Reset all data** (photos in the tab, settings and downloaded models) with a typed confirmation. Photos and edits are never stored.
-- **Installable PWA** with an "Install app" button when the browser supports it (Add-to-Home-Screen steps on iPhone/iPad), works offline, light and dark mode, mobile-first (375 px and up), keyboard accessible with visible focus.
+- **Installable PWA** with an "Install app" button when the browser supports it (Add-to-Home-Screen steps on iPhone/iPad), works offline, light and dark mode (a green cutting mat in dark mode, a white craft mat in light mode; Bricolage Grotesque and Schibsted Grotesk bundled locally), mobile-first (375 px and up), keyboard accessible with visible focus.
 - **SEO:** title "Free Background Remover – No Upload, Private, Works Offline", FAQ with FAQPage JSON-LD generated from the same list the page shows, Open Graph image, `sitemap.xml`, `robots.txt`.
 - **Footer** links to [Fileward](https://lance6x5.github.io/private-file-toolkit/), the private file toolkit, for cross-promotion.
 
@@ -120,8 +122,9 @@ src/
                 segmenter (load/fallback/inference, injectable), loader (pinned-revision model loading), queue, files (names, ZIP), settings, export,
                 imaging (canvas glue), modelCache, progress, router, csp, faq, feedback, worker-client
   worker/       segment.worker.js — wires Transformers.js into the segmenter
-  components/   React views: HomePage, Dropzone, ModelBar, Queue, Editor, OutputOptions, SettingsPage,
+  components/   React views: HomePage, Dropzone, ModelBar, Queue, Editor, OutputOptions, Icons (inline SVG set), SettingsPage,
                 AboutPage, Header, Footer, FeedbackMenu, StudioCredit, ...
+  fonts/        bundled woff2 files (Bricolage Grotesque, Schibsted Grotesk)
   install.js    "Install app" button
 tests/          Vitest unit tests + fixtures
 scripts/        check-dist.mjs (post-build checks), make-images.ps1

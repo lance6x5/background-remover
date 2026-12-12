@@ -243,7 +243,7 @@ export default function SettingsPage({ settings, onChange, notify, app, onReset,
               : caps.webgpu
                 ? `WebGPU is available in this browser${caps.f16 ? ' (with fp16 support)' : ' (without fp16 support)'}.`
                 : 'WebGPU is not available in this browser; WASM will be used.'}{' '}
-            Changing the model or backend applies to the next photo; use “Run again” to redo one.
+            Changing the model or backend applies to the next photo; use “Cut again” under a photo to redo it.
           </p>
         </div>
       </div>

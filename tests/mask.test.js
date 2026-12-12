@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   applyAlpha,
+  applyShadow,
   blurChannel,
   blurRGBA,
   channelOf,
@@ -20,6 +21,8 @@ import {
   paintDab,
   putRect,
   resizeMask,
+  shadowAlpha,
+  shadowParams,
   solidRGBA,
   unionRect,
 } from '../src/lib/mask.js';
@@ -285,5 +288,48 @@ describe('sizing', () => {
   });
   it('coverRect centres and covers', () => {
     expect(coverRect(100, 100, 200, 100)).toEqual({ x: 0, y: -50, w: 200, h: 200 });
+  });
+});
+
+describe('paper lift shadow', () => {
+  it('shifts the alpha by the offset and scales it by the opacity', () => {
+    const w = 8, h = 8;
+    const alpha = new Uint8ClampedArray(w * h);
+    alpha[2 * w + 2] = 255;
+    const s = shadowAlpha(alpha, w, h, { dx: 3, dy: 1, blur: 0, opacity: 0.5 });
+    expect(s[3 * w + 5]).toBe(128);
+    expect(s[2 * w + 2]).toBe(0);
+    expect(s.reduce((n, v) => n + (v > 0 ? 1 : 0), 0)).toBe(1);
+  });
+  it('drops what is shifted off the picture and never exceeds the opacity', () => {
+    const w = 6, h = 6;
+    const alpha = new Uint8ClampedArray(w * h).fill(255);
+    const s = shadowAlpha(alpha, w, h, { dx: 2, dy: 2, blur: 1.5, opacity: 0.4 });
+    expect(Math.max(...s)).toBeLessThanOrEqual(Math.round(255 * 0.4));
+    expect(s[0]).toBeLessThan(s[5 * w + 5]);
+  });
+  it('darkens an opaque backing and leaves a soft shadow on a transparent one', () => {
+    const shadow = Uint8ClampedArray.from([0, 128]);
+    const opaque = solidRGBA(2, 1, '#f4c430');
+    applyShadow(opaque, shadow);
+    expect(Array.from(opaque.slice(0, 4))).toEqual([244, 196, 48, 255]);
+    expect(opaque[4]).toBeLessThan(244);
+    expect(opaque[7]).toBe(255);
+    const clear = new Uint8ClampedArray(8);
+    applyShadow(clear, shadow);
+    expect(Array.from(clear.slice(4))).toEqual([0, 0, 0, 128]);
+    expect(clear[3]).toBe(0);
+  });
+  it('compositing the subject over the shadow keeps the subject unchanged where it is opaque', () => {
+    const bg = applyShadow(new Uint8ClampedArray(4), Uint8ClampedArray.from([100]));
+    const out = compositeOver(bg, Uint8ClampedArray.from([10, 200, 30, 255]), Uint8ClampedArray.from([255]));
+    expect(Array.from(out)).toEqual([10, 200, 30, 255]);
+  });
+  it('scales the shadow with the picture so preview and download match', () => {
+    const a = shadowParams(1000, 500);
+    const b = shadowParams(2000, 4000);
+    expect(b.dy / a.dy).toBe(4);
+    expect(b.blur / a.blur).toBe(4);
+    expect(a.opacity).toBe(b.opacity);
   });
 });
